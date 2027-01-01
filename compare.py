@@ -2,7 +2,6 @@ import csv
 from datetime import datetime
 from pathlib import Path
 
-# The private data repo sits next to this project's folder
 DATA = Path(__file__).resolve().parent.parent / "niconico-anime-data" / "data"
 
 
@@ -25,15 +24,23 @@ def collected(videos):
 hours = (collected(new) - collected(old)).total_seconds() / 3600
 print(f"{files[-2].stem} -> {files[-1].stem} ({hours:.1f} hours apart)")
 
+# ranking shows with meme videos to get their separate ranking
+MEMES = {"ホモと見るシリーズ", "真夏の夜の淫夢", "淫夢", "例のアレ"}
+
 growth = []
 for video_id in old.keys() & new.keys():  # videos present on both days
     video = new[video_id]
     gained = int(video["viewCounter"]) - int(old[video_id]["viewCounter"])
-    official = video_id.startswith("so")
-    growth.append((gained, official, video["title"]))
+    if video_id.startswith("so"):
+        kind = "Channel"
+    elif MEMES & set(video["tags"].split()):
+        kind = "Memes"
+    else:
+        kind = "Others"
+    growth.append((gained, kind, video["title"]))
 
-for name, wanted in [("Channel", True), ("Others", False)]:
-    group = [item for item in growth if item[1] == wanted]
+for name in ["Channel", "Others", "Memes"]:
+    group = [item for item in growth if item[1] == name]
     print(f"\n{name}: top 10 of {len(group)} by views gained")
     for gained, _, title in sorted(group, reverse=True)[:10]:
         print(f"  +{gained:,}  {title[:50]}")
